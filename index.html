@@ -1,0 +1,2028 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>🥰 小魏同学请王校点餐</title>
+<style>
+:root {
+  --green: #4CAF50;
+  --green-light: #E8F5E9;
+  --green-dark: #388E3C;
+  --bg: #F9FAF7;
+  --card-bg: #FFFFFF;
+  --text: #333333;
+  --text-secondary: #888888;
+  --border: #E8E8E8;
+  --shadow: 0 2px 12px rgba(0,0,0,0.06);
+  --radius: 14px;
+  --radius-sm: 10px;
+  --safe-bottom: env(safe-area-inset-bottom, 16px);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+  min-height: 100vh;
+  max-width: 480px;
+  margin: 0 auto;
+  position: relative;
+  overflow-x: hidden;
+}
+
+/* ===== Header ===== */
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: linear-gradient(135deg, #4CAF50 0%, #66BB6A 100%);
+  padding: 10px 12px;
+  padding-top: max(10px, env(safe-area-inset-top));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  box-shadow: 0 2px 8px rgba(76,175,80,0.2);
+}
+.header-logo {
+  font-size: 15px;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: 0.3px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  flex-shrink: 1;
+}
+.header-logo span { font-size: 20px; flex-shrink: 0; }
+.header-subtitle {
+  display: none;
+}
+.header-actions {
+  display: flex;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.online-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: #FFC107;
+  flex-shrink: 0;
+  box-shadow: 0 0 6px rgba(255,193,7,0.6);
+  animation: pulse 2s infinite;
+}
+.online-dot.connected { background: #fff; box-shadow: 0 0 8px rgba(255,255,255,0.8); }
+.online-dot.disconnected { background: #FF5722; box-shadow: 0 0 6px rgba(255,87,34,0.6); animation: none; }
+
+/* ===== Activity Toast ===== */
+.activity-toast {
+  position: fixed;
+  top: 70px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0,0,0,0.82);
+  color: #fff;
+  padding: 8px 16px;
+  border-radius: 18px;
+  font-size: 12px;
+  z-index: 350;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: toastIn 0.25s, toastOut 0.3s 2s forwards;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ===== Typing Indicator ===== */
+.typing-indicator {
+  position: fixed;
+  bottom: calc(100px + var(--safe-bottom));
+  left: 16px; right: 16px;
+  max-width: 480px;
+  margin: 0 auto;
+  background: rgba(76,175,80,0.95);
+  color: #fff;
+  padding: 6px 14px;
+  border-radius: 14px;
+  font-size: 12px;
+  z-index: 95;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  animation: fadeIn 0.3s;
+}
+.typing-dots { display: flex; gap: 3px; }
+.typing-dots span {
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: #fff;
+  animation: bounce 0.6s infinite alternate;
+}
+.typing-dots span:nth-child(2) { animation-delay: 0.15s; }
+.typing-dots span:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes bounce { to { transform: translateY(-5px); opacity: 0.5; } }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+.btn-icon {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255,255,255,0.2);
+  color: #fff;
+  font-size: 15px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s;
+  position: relative;
+  flex-shrink: 0;
+}
+.btn-icon:active { background: rgba(255,255,255,0.35); }
+.badge {
+  position: absolute;
+  top: -2px; right: -2px;
+  min-width: 17px; height: 17px;
+  border-radius: 9px;
+  background: #FF5722;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+}
+.badge:empty { display: none; }
+
+/* ===== Category Tabs ===== */
+.cat-nav {
+  position: sticky;
+  top: 60px;
+  z-index: 99;
+  background: var(--bg);
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.cat-list {
+  display: flex;
+  gap: 6px;
+  padding: 0 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.cat-list::-webkit-scrollbar { display: none; }
+.cat-item {
+  flex-shrink: 0;
+  padding: 8px 18px;
+  border-radius: 20px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: #fff;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: all 0.25s;
+  white-space: nowrap;
+  user-select: none;
+  position: relative;
+}
+.cat-item.active {
+  background: var(--green);
+  color: #fff;
+  border-color: var(--green);
+  box-shadow: 0 2px 8px rgba(76,175,80,0.3);
+}
+.cat-emoji { margin-right: 2px; font-size: 15px; }
+.cat-add {
+  flex-shrink: 0;
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  border: 1.5px dashed var(--border);
+  background: #fff;
+  color: var(--text-secondary);
+  font-size: 20px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  line-height: 1;
+}
+.cat-add:active { background: var(--green-light); border-color: var(--green); color: var(--green); }
+.cat-delete {
+  position: absolute;
+  top: -5px; right: -5px;
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: #FF5722;
+  color: #fff;
+  border: none;
+  font-size: 11px;
+  cursor: pointer;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 3;
+  line-height: 1;
+}
+.cat-item.editable .cat-delete { display: flex; }
+.cat-item.custom { border-style: dashed; }
+.cat-item.custom.active { border-style: solid; }
+
+/* ===== Category Add Form (inline) ===== */
+.cat-add-form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px 12px;
+}
+.cat-add-form input {
+  flex: 1;
+  padding: 8px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: 18px;
+  font-size: 14px;
+  font-family: inherit;
+  outline: none;
+  min-width: 0;
+}
+.cat-add-form input:focus { border-color: var(--green); }
+.cat-emoji-input {
+  width: 42px;
+  padding: 6px !important;
+  text-align: center;
+  font-size: 18px !important;
+}
+.cat-add-form button {
+  padding: 8px 16px;
+  border-radius: 18px;
+  border: none;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.btn-cat-save { background: var(--green); color: #fff; }
+.btn-cat-cancel { background: #f0f0f0; color: #999; }
+
+/* ===== Main Content ===== */
+.main {
+  padding: 12px 12px 100px;
+}
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 4px 0 10px;
+}
+.section-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.section-count {
+  font-size: 12px;
+  color: var(--text-secondary);
+  font-weight: 400;
+}
+.layout-toggle {
+  display: flex;
+  background: #f0f0f0;
+  border-radius: 14px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.layout-btn {
+  width: 30px; height: 28px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  color: #aaa;
+  transition: all 0.2s;
+}
+.layout-btn.active {
+  background: #fff;
+  color: var(--green);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  border-radius: 12px;
+}
+
+/* ===== Dish Grid ===== */
+.dish-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+/* ===== Dish List ===== */
+.dish-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.dish-list .dish-card {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+}
+.dish-list .dish-img {
+  width: 110px;
+  aspect-ratio: auto;
+  flex-shrink: 0;
+  font-size: 36px;
+}
+.dish-list .dish-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 10px 14px;
+  min-width: 0;
+}
+.dish-list .dish-name {
+  font-size: 15px;
+  margin-bottom: 6px;
+}
+.dish-list .dish-tags {
+  justify-content: flex-start;
+}
+.dish-list .dish-add-btn {
+  margin-left: auto;
+}
+.dish-card {
+  background: var(--card-bg);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+  cursor: pointer;
+  position: relative;
+  border: 2px solid transparent;
+}
+.dish-card:active {
+  transform: scale(0.97);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+}
+.dish-card.selected {
+  border: 2px solid var(--green);
+  box-shadow: 0 0 0 4px rgba(76,175,80,0.12);
+}
+.dish-img {
+  width: 100%;
+  aspect-ratio: 4/3;
+  background: linear-gradient(135deg, #f5f8f5 0%, #eaf3ea 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 48px;
+  position: relative;
+  overflow: hidden;
+}
+.dish-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  position: absolute;
+  top: 0; left: 0;
+}
+.dish-img .placeholder-emoji {
+  transition: opacity 0.3s;
+}
+.dish-img img + .placeholder-emoji { opacity: 0; }
+.dish-delete {
+  position: absolute;
+  top: 4px; right: 4px;
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  background: rgba(0,0,0,0.5);
+  color: #fff;
+  border: none;
+  font-size: 14px;
+  cursor: pointer;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+  line-height: 1;
+}
+.dish-card.edit-mode .dish-delete { display: flex; }
+.dish-info {
+  padding: 10px 11px;
+}
+.dish-name {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dish-tags {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dish-cat-tag {
+  font-size: 10px;
+  color: var(--green);
+  background: var(--green-light);
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+.dish-add-btn {
+  margin-left: auto;
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  border: 1.5px solid var(--green);
+  background: #fff;
+  color: var(--green);
+  font-size: 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  flex-shrink: 0;
+  line-height: 1;
+}
+.dish-add-btn:active { background: var(--green); color: #fff; }
+.dish-add-btn.in-cart {
+  background: var(--green);
+  color: #fff;
+}
+
+/* ===== Empty State ===== */
+.empty-state {
+  text-align: center;
+  padding: 50px 20px;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+.empty-state .empty-emoji { font-size: 56px; display: block; margin-bottom: 10px; }
+
+/* ===== Floating Add Button ===== */
+.fab {
+  position: fixed;
+  bottom: calc(80px + var(--safe-bottom));
+  right: calc(50% - 220px);
+  width: 50px; height: 50px;
+  border-radius: 50%;
+  background: var(--green);
+  color: #fff;
+  border: none;
+  font-size: 24px;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(76,175,80,0.4);
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.2s;
+  line-height: 1;
+}
+.fab.edit-active { background: #FF5722; }
+.fab:active { transform: scale(0.9); }
+@media (min-width: 481px) {
+  .fab { right: calc(50% - 220px); }
+}
+@media (max-width: 480px) {
+  .fab { right: 16px; }
+}
+
+/* ===== Bottom Cart Bar ===== */
+.cart-bar {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  max-width: 480px;
+  margin: 0 auto;
+  background: rgba(255,255,255,0.96);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-top: 1px solid var(--border);
+  padding: 10px 16px;
+  padding-bottom: calc(10px + var(--safe-bottom));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  z-index: 99;
+  box-shadow: 0 -2px 16px rgba(0,0,0,0.05);
+}
+.cart-icon-wrap {
+  position: relative;
+  font-size: 26px;
+  flex-shrink: 0;
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 12px;
+  transition: background 0.2s;
+}
+.cart-icon-wrap:active { background: var(--green-light); }
+.cart-info {
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+  padding: 2px 0;
+}
+.cart-total {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+.cart-items-preview {
+  font-size: 12px;
+  color: #aaa;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cart-empty { color: #ccc; font-size: 13px; }
+.btn-order {
+  padding: 10px 24px;
+  border-radius: 22px;
+  border: none;
+  background: var(--green);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.btn-order:active { background: var(--green-dark); transform: scale(0.96); }
+.btn-order:disabled {
+  background: #ccc;
+  pointer-events: none;
+}
+
+/* ===== Modal ===== */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 200;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  animation: fadeIn 0.25s;
+}
+.modal-sheet {
+  background: #fff;
+  width: 100%;
+  max-width: 480px;
+  max-height: 85vh;
+  border-radius: 20px 20px 0 0;
+  overflow-y: auto;
+  animation: slideUp 0.3s ease-out;
+}
+.modal-handle {
+  width: 36px; height: 4px;
+  background: #ddd;
+  border-radius: 2px;
+  margin: 12px auto 0;
+}
+.modal-header {
+  padding: 16px 20px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.modal-title { font-size: 18px; font-weight: 700; }
+.modal-close {
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  border: none;
+  background: #f5f5f5;
+  font-size: 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.modal-body { padding: 12px 20px 24px; }
+.form-group { margin-bottom: 16px; }
+.form-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+.form-input, .form-select {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 15px;
+  font-family: inherit;
+  color: var(--text);
+  background: #fafafa;
+  transition: border-color 0.2s;
+  outline: none;
+  -webkit-appearance: none;
+}
+.form-input:focus, .form-select:focus { border-color: var(--green); background: #fff; }
+.form-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23888' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  padding-right: 32px;
+}
+.img-upload-area {
+  width: 100%;
+  aspect-ratio: 4/3;
+  border: 2px dashed var(--border);
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  background: #fafafa;
+  overflow: hidden;
+  position: relative;
+  transition: border-color 0.2s;
+}
+.img-upload-area:hover, .img-upload-area:active { border-color: var(--green); }
+.img-upload-area.has-image { border-style: solid; }
+.img-upload-area img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  top: 0; left: 0;
+}
+.img-upload-text {
+  font-size: 13px;
+  color: var(--text-secondary);
+  z-index: 1;
+  text-align: center;
+}
+.img-upload-emoji { font-size: 36px; margin-bottom: 4px; }
+.btn-submit {
+  width: 100%;
+  padding: 12px;
+  border-radius: 24px;
+  border: none;
+  background: var(--green);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-top: 8px;
+  transition: background 0.2s;
+}
+.btn-submit:active { background: var(--green-dark); }
+
+/* ===== Love Quote Modal ===== */
+.love-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  z-index: 300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fadeIn 0.3s;
+}
+.love-card {
+  background: #fff;
+  border-radius: 20px;
+  padding: 32px 24px;
+  margin: 20px;
+  width: 100%;
+  max-width: 320px;
+  text-align: center;
+  animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  position: relative;
+}
+.love-hearts {
+  font-size: 48px;
+  margin-bottom: 12px;
+  animation: float 2s ease-in-out infinite;
+}
+.love-quote {
+  font-size: 18px;
+  font-weight: 600;
+  color: #333;
+  line-height: 1.6;
+  margin-bottom: 8px;
+}
+.love-author {
+  font-size: 13px;
+  color: #aaa;
+  margin-bottom: 20px;
+}
+.love-close {
+  padding: 10px 36px;
+  border-radius: 20px;
+  border: none;
+  background: linear-gradient(135deg, #FF6B81, #FF4757);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+.love-close:active { transform: scale(0.95); }
+
+/* ===== Cart Modal ===== */
+.cart-list { max-height: 50vh; overflow-y: auto; }
+.cart-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.cart-item-img {
+  width: 52px; height: 52px;
+  border-radius: 10px;
+  background: #f0f4f0;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  overflow: hidden;
+}
+.cart-item-img img {
+  width: 100%; height: 100%; object-fit: cover;
+}
+.cart-item-info { flex: 1; min-width: 0; }
+.cart-item-name { font-size: 14px; font-weight: 600; }
+.cart-item-cat { font-size: 11px; color: var(--text-secondary); }
+.cart-item-qty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.qty-btn {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border);
+  background: #fff;
+  font-size: 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+.qty-btn:active { background: #f5f5f5; }
+.qty-num { font-size: 15px; font-weight: 600; min-width: 20px; text-align: center; }
+
+/* ===== History Modal ===== */
+.history-list { max-height: 55vh; overflow-y: auto; }
+.history-item {
+  background: #fafafa;
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+  margin-bottom: 10px;
+}
+.history-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.history-time {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.history-tag {
+  font-size: 10px;
+  background: var(--green-light);
+  color: var(--green);
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-weight: 500;
+}
+.history-dishes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.history-dish-tag {
+  font-size: 12px;
+  background: #fff;
+  border: 1px solid var(--border);
+  padding: 4px 10px;
+  border-radius: 14px;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.history-dish-tag .h-qty { color: var(--green); font-weight: 600; }
+.history-empty {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+.history-empty .h-empty-emoji { font-size: 48px; display: block; margin-bottom: 10px; }
+.btn-clear-history {
+  display: block;
+  margin: 16px auto 0;
+  padding: 8px 24px;
+  border-radius: 16px;
+  border: 1px solid #ddd;
+  background: #fff;
+  color: #999;
+  font-size: 12px;
+  cursor: pointer;
+}
+.btn-clear-history:active { background: #f5f5f5; }
+
+/* ===== Toasts ===== */
+.toast {
+  position: fixed;
+  top: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0,0,0,0.8);
+  color: #fff;
+  padding: 8px 20px;
+  border-radius: 20px;
+  font-size: 13px;
+  z-index: 400;
+  animation: toastIn 0.3s, toastOut 0.3s 1.5s forwards;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* ===== Animations ===== */
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes popIn {
+  from { transform: scale(0.5); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+@keyframes toastIn { from { opacity: 0; transform: translateX(-50%) translateY(10px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+@keyframes toastOut { from { opacity: 1; } to { opacity: 0; } }
+
+/* ===== Scrollbar ===== */
+::-webkit-scrollbar { width: 0; }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="header-logo">
+    <span>🥰</span> 小魏同学请王校点餐
+    <span class="header-subtitle" id="myRole"></span>
+  </div>
+  <div class="header-actions">
+    <span class="online-dot" id="onlineDot" title="连接中..."></span>
+    <button class="btn-icon" id="btnNotify" onclick="requestNotification()" title="开启通知" style="font-size:14px">🔔</button>
+    <button class="btn-icon" onclick="openHistoryModal()" title="点单记录">📋</button>
+    <button class="btn-icon" onclick="toggleEditMode()" id="btnEdit" title="管理菜品">✎</button>
+    <button class="btn-icon" onclick="openCartModal()" title="购物车">
+      🛒
+      <span class="badge" id="cartBadge"></span>
+    </button>
+  </div>
+</div>
+
+<!-- Category Tabs -->
+<div class="cat-nav">
+  <div class="cat-list" id="catList"></div>
+  <div class="cat-add-form" id="catAddForm" style="display:none">
+    <input class="cat-emoji-input" id="catEmoji" placeholder="🍜" maxlength="2">
+    <input id="catName" placeholder="分类名称" maxlength="10">
+    <button class="btn-cat-save" onclick="saveCategory()">保存</button>
+    <button class="btn-cat-cancel" onclick="cancelAddCategory()">取消</button>
+  </div>
+</div>
+
+<!-- Main Content -->
+<div class="main" id="mainContent"></div>
+
+<!-- FAB -->
+<button class="fab" id="fabBtn" onclick="openAddModal()" title="添加菜品">+</button>
+
+<!-- Bottom Cart Bar -->
+<div class="cart-bar" id="cartBar">
+  <div class="cart-icon-wrap" onclick="openCartModal()">🛒<span class="badge" id="cartBadge2"></span></div>
+  <div class="cart-info" onclick="openCartModal()">
+    <div class="cart-total" id="cartTotal">购物车空空如也~</div>
+    <div class="cart-items-preview" id="cartPreview"></div>
+  </div>
+  <button class="btn-order" id="btnOrder" onclick="placeOrder()" disabled>下单 ❤️</button>
+</div>
+
+<!-- Add Dish Modal -->
+<div class="modal-overlay" id="addModal" style="display:none" onclick="closeAddModal(event)">
+  <div class="modal-sheet" onclick="event.stopPropagation()">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div class="modal-title" id="addModalTitle">添加菜品</div>
+      <button class="modal-close" onclick="closeAddModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">菜品名称</label>
+        <input class="form-input" id="dishName" placeholder="比如：番茄炒鸡蛋" maxlength="20">
+      </div>
+      <div class="form-group">
+        <label class="form-label">分类</label>
+        <select class="form-select" id="dishCategory"></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">图片（可选）</label>
+        <div class="img-upload-area" id="imgUpload" onclick="document.getElementById('imgInput').click()">
+          <div class="img-upload-text" id="imgUploadText">
+            <div class="img-upload-emoji">📷</div>
+            点击上传菜品图片
+          </div>
+        </div>
+        <input type="file" id="imgInput" accept="image/*" style="display:none" onchange="handleImageUpload(event)">
+      </div>
+      <button class="btn-submit" id="btnSubmit" onclick="saveDish()">保存菜品</button>
+    </div>
+  </div>
+</div>
+
+<!-- Cart Modal -->
+<div class="modal-overlay" id="cartModal" style="display:none" onclick="closeCartModal(event)">
+  <div class="modal-sheet" onclick="event.stopPropagation()">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div class="modal-title">🛒 我的菜单</div>
+      <button class="modal-close" onclick="closeCartModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="cart-list" id="cartList"></div>
+      <div style="margin-top:16px; text-align:right; font-size:16px; font-weight:700;" id="cartModalTotal"></div>
+      <div style="display:flex; gap:10px; margin-top:8px;">
+        <button class="btn-submit" style="flex:1; background:#fff; color:#FF5722; border:1.5px solid #FF5722;" onclick="clearCart()" id="cartClearBtn" hidden>🗑️ 一键清除</button>
+        <button class="btn-submit" style="flex:1;" onclick="closeCartModal(); placeOrder();" id="cartOrderBtn" disabled>确认下单 ❤️</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Love Quote Modal -->
+<div class="love-overlay" id="loveModal" style="display:none">
+  <div class="love-card">
+    <div class="love-hearts">💕</div>
+    <div class="love-quote" id="loveQuote"></div>
+    <div class="love-author" id="loveAuthor"></div>
+    <button class="love-close" onclick="closeLoveModal()">💝 收到啦</button>
+  </div>
+</div>
+
+<!-- History Modal -->
+<div class="modal-overlay" id="historyModal" style="display:none" onclick="closeHistoryModal(event)">
+  <div class="modal-sheet" onclick="event.stopPropagation()">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div class="modal-title">📋 历史点单</div>
+      <button class="modal-close" onclick="closeHistoryModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="history-list" id="historyList"></div>
+      <button class="btn-clear-history" id="btnClearHistory" onclick="clearHistory()" style="display:none">清空记录</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== DATA ====================
+const DEFAULT_CATEGORIES = [
+  { key: 'breakfast', name: '早餐', emoji: '🌅', builtin: true },
+  { key: 'lunch', name: '午餐', emoji: '☀️', builtin: true },
+  { key: 'dinner', name: '晚餐', emoji: '🌙', builtin: true },
+  { key: 'dessert', name: '甜点', emoji: '🍰', builtin: true },
+  { key: 'night_snack', name: '夜宵', emoji: '🌃', builtin: true },
+];
+
+const DEFAULT_DISHES = [
+  // 早餐
+  { id: 'd1', name: '豆浆油条', category: 'breakfast', emoji: '🥛', image: '' },
+  { id: 'd2', name: '小笼包', category: 'breakfast', emoji: '🥟', image: '' },
+  { id: 'd3', name: '鸡蛋灌饼', category: 'breakfast', emoji: '🍳', image: '' },
+  { id: 'd4', name: '小米粥', category: 'breakfast', emoji: '🥣', image: '' },
+  { id: 'd5', name: '煎饼果子', category: 'breakfast', emoji: '🫓', image: '' },
+  { id: 'd6', name: '葱油拌面', category: 'breakfast', emoji: '🍜', image: '' },
+  { id: 'd7', name: '肉包子', category: 'breakfast', emoji: '🥯', image: '' },
+  { id: 'd8', name: '豆腐脑', category: 'breakfast', emoji: '🥄', image: '' },
+  { id: 'd9', name: '粢饭团', category: 'breakfast', emoji: '🍙', image: '' },
+  { id: 'd10', name: '韭菜盒子', category: 'breakfast', emoji: '🥟', image: '' },
+  { id: 'd11', name: '皮蛋瘦肉粥', category: 'breakfast', emoji: '🥘', image: '' },
+  { id: 'd12', name: '鸡蛋三明治', category: 'breakfast', emoji: '🥪', image: '' },
+  // 午餐
+  { id: 'd13', name: '番茄炒鸡蛋', category: 'lunch', emoji: '🍅', image: '' },
+  { id: 'd14', name: '红烧肉', category: 'lunch', emoji: '🥩', image: '' },
+  { id: 'd15', name: '宫保鸡丁', category: 'lunch', emoji: '🍗', image: '' },
+  { id: 'd16', name: '糖醋排骨', category: 'lunch', emoji: '🦴', image: '' },
+  { id: 'd17', name: '麻婆豆腐', category: 'lunch', emoji: '🧈', image: '' },
+  { id: 'd18', name: '鱼香肉丝', category: 'lunch', emoji: '🥕', image: '' },
+  { id: 'd19', name: '回锅肉', category: 'lunch', emoji: '🥓', image: '' },
+  { id: 'd20', name: '酸菜鱼', category: 'lunch', emoji: '🐟', image: '' },
+  { id: 'd21', name: '蒜蓉西兰花', category: 'lunch', emoji: '🥦', image: '' },
+  { id: 'd22', name: '土豆炖牛肉', category: 'lunch', emoji: '🥔', image: '' },
+  { id: 'd23', name: '干煸四季豆', category: 'lunch', emoji: '🫘', image: '' },
+  { id: 'd24', name: '青椒肉丝', category: 'lunch', emoji: '🫑', image: '' },
+  // 晚餐
+  { id: 'd25', name: '清蒸鲈鱼', category: 'dinner', emoji: '🐠', image: '' },
+  { id: 'd26', name: '蒜蓉粉丝虾', category: 'dinner', emoji: '🦐', image: '' },
+  { id: 'd27', name: '红烧茄子', category: 'dinner', emoji: '🍆', image: '' },
+  { id: 'd28', name: '口水鸡', category: 'dinner', emoji: '🐔', image: '' },
+  { id: 'd29', name: '冬瓜排骨汤', category: 'dinner', emoji: '🍖', image: '' },
+  { id: 'd30', name: '蚝油生菜', category: 'dinner', emoji: '🥬', image: '' },
+  { id: 'd31', name: '水煮鱼', category: 'dinner', emoji: '🌶️', image: '' },
+  { id: 'd32', name: '锅包肉', category: 'dinner', emoji: '🍖', image: '' },
+  { id: 'd33', name: '番茄牛腩汤', category: 'dinner', emoji: '🍲', image: '' },
+  { id: 'd34', name: '凉拌黄瓜', category: 'dinner', emoji: '🥒', image: '' },
+  { id: 'd35', name: '京酱肉丝', category: 'dinner', emoji: '🥩', image: '' },
+  { id: 'd36', name: '罗宋汤', category: 'dinner', emoji: '🫕', image: '' },
+  // 甜点
+  { id: 'd37', name: '芒果西米露', category: 'dessert', emoji: '🥭', image: '' },
+  { id: 'd38', name: '红豆双皮奶', category: 'dessert', emoji: '🍮', image: '' },
+  { id: 'd39', name: '杨枝甘露', category: 'dessert', emoji: '🥥', image: '' },
+  { id: 'd40', name: '抹茶蛋糕', category: 'dessert', emoji: '🍵', image: '' },
+  { id: 'd41', name: '芒果班戟', category: 'dessert', emoji: '🥞', image: '' },
+  { id: 'd42', name: '提拉米苏', category: 'dessert', emoji: '🍫', image: '' },
+  { id: 'd43', name: '芋圆烧仙草', category: 'dessert', emoji: '🍠', image: '' },
+  { id: 'd44', name: '草莓大福', category: 'dessert', emoji: '🍓', image: '' },
+  { id: 'd45', name: '焦糖布丁', category: 'dessert', emoji: '🍯', image: '' },
+  { id: 'd46', name: '芒果糯米饭', category: 'dessert', emoji: '🍚', image: '' },
+  { id: 'd47', name: '椰汁糕', category: 'dessert', emoji: '🥥', image: '' },
+  { id: 'd48', name: '紫薯山药糕', category: 'dessert', emoji: '🍠', image: '' },
+  // 夜宵
+  { id: 'd49', name: '烤串', category: 'night_snack', emoji: '🍢', image: '' },
+  { id: 'd50', name: '麻辣小龙虾', category: 'night_snack', emoji: '🦞', image: '' },
+  { id: 'd51', name: '炒河粉', category: 'night_snack', emoji: '🍝', image: '' },
+  { id: 'd52', name: '煎饺', category: 'night_snack', emoji: '🥟', image: '' },
+  { id: 'd53', name: '锡纸花甲粉', category: 'night_snack', emoji: '🐚', image: '' },
+  { id: 'd54', name: '蛋炒饭', category: 'night_snack', emoji: '🍚', image: '' },
+  { id: 'd55', name: '酸辣粉', category: 'night_snack', emoji: '🍜', image: '' },
+  { id: 'd56', name: '烤鸡翅', category: 'night_snack', emoji: '🍗', image: '' },
+  { id: 'd57', name: '炸鸡柳', category: 'night_snack', emoji: '🍗', image: '' },
+  { id: 'd58', name: '烤冷面', category: 'night_snack', emoji: '🫓', image: '' },
+  { id: 'd59', name: '麻辣烫', category: 'night_snack', emoji: '🥘', image: '' },
+  { id: 'd60', name: '烤生蚝', category: 'night_snack', emoji: '🦪', image: '' },
+];
+
+const LOVE_QUOTES = [
+  { quote: '你是我面包上的黄油，生命里的呼吸。', author: '—— 《朱莉与朱莉娅》' },
+  { quote: '世间万物，唯有你和美食不可辜负。', author: '' },
+  { quote: '想和你一起吃遍全世界的早餐、午餐、晚餐。', author: '' },
+  { quote: '一房二人，三餐四季。', author: '' },
+  { quote: '最美的不是下雨天，是曾与你躲过雨的屋檐。', author: '—— 周杰伦' },
+  { quote: '我这一生都是坚定不移的唯物主义者，唯有你，我希望有来生。', author: '—— 周恩来' },
+  { quote: '一想到能和你共度余生，我就对余生充满期待。', author: '' },
+  { quote: '和你在一起的每一天，都是好日子。', author: '' },
+  { quote: '我吃过最好吃的菜，是你为我做的菜。', author: '' },
+  { quote: '春风十里不如你。', author: '—— 冯唐' },
+  { quote: '你是我的半截的诗，不许别人更改一个字。', author: '—— 海子' },
+  { quote: '今晚月色真美。', author: '—— 夏目漱石' },
+  { quote: '我爱你，不光因为你的样子，还因为和你在一起时我的样子。', author: '—— 罗伊·克里夫特' },
+  { quote: '最浪漫的事，就是和你一起慢慢变胖。', author: '' },
+  { quote: '饭在锅里，我在床上。', author: '' },
+  { quote: '想和你虚度时光，比如低头看鱼，比如把茶杯留在桌子上。', author: '—— 李元胜' },
+  { quote: '你是无意穿堂风，偏偏孤倨引山洪。', author: '' },
+  { quote: '斯人若彩虹，遇上方知有。', author: '—— 《怦然心动》' },
+  { quote: '余生请你多指教。', author: '' },
+  { quote: '海底月是天上月，眼前人是心上人。', author: '—— 张爱玲' },
+  { quote: '我贪恋的人间烟火，不偏不倚全都是你。', author: '' },
+  { quote: '此生无悔入华夏，来生愿在种花家。但更愿种花家有你。', author: '' },
+  { quote: '所有的美味，都不及你眉眼间的笑意。', author: '' },
+  { quote: '我能想到最浪漫的事，就是和你慢慢变老。', author: '—— 赵咏华' },
+  { quote: '你一笑，我觉得整个世界都亮了。', author: '' },
+  { quote: '我不贪心，我只有一个小小的愿望：生命中永远有你。', author: '' },
+  { quote: '你的名字，是我读过最短的情诗。', author: '' },
+  { quote: '每天醒来，你和阳光都在，就是我想要的未来。', author: '' },
+  { quote: '有你的地方就是家。', author: '' },
+  { quote: '只要最后是你，晚一点也没关系。', author: '' },
+];
+
+// ==================== STATE ====================
+let dishes = [];
+let categories = [];
+let cart = {}; // { dishId: quantity }
+let orderHistory = []; // [{ id, time, items: [{name, category, qty}] }]
+let currentCategory = 'breakfast';
+let editMode = false;
+let editingDishId = null;
+let tempImageData = null;
+let listMode = false; // false=grid, true=list
+
+// ==================== WEBSOCKET ====================
+let ws = null;
+let myRole = 'unknown';   // 'xiaowei' | 'wangxiao'
+let myName = '';
+let wsConnected = false;
+let typingTimer = null;
+
+function connectWS() {
+  const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const wsUrl = `${protocol}//${location.host}`;
+  
+  try {
+    ws = new WebSocket(wsUrl);
+  } catch(e) {
+    setOnlineStatus(false);
+    return;
+  }
+  
+  ws.onopen = () => {
+    wsConnected = true;
+    setOnlineStatus(true);
+  };
+  
+  ws.onmessage = (event) => {
+    let data;
+    try { data = JSON.parse(event.data); } catch(e) { return; }
+    handleWSMessage(data);
+  };
+  
+  ws.onclose = () => {
+    wsConnected = false;
+    setOnlineStatus(false);
+    // Auto-reconnect after 2s
+    setTimeout(connectWS, 2000);
+  };
+  
+  ws.onerror = () => {
+    wsConnected = false;
+    setOnlineStatus(false);
+  };
+}
+
+function handleWSMessage(data) {
+  switch (data.type) {
+    case 'init':
+      myRole = data.role;
+      myName = data.name;
+      document.getElementById('myRole').textContent = myName ? `· ${myName}` : '';
+      // Sync dishes from server (only if it has data - avoid wiping local on first connect)
+      if (data.dishes && data.dishes.length > 0) {
+        dishes = data.dishes;
+      }
+      if (data.cart && Object.keys(data.cart).length > 0) {
+        cart = data.cart;
+      }
+      saveData();
+      renderAll();
+      updateOnlineUsers(data.online || []);
+      // Sync back our data to server if server had none
+      if ((!data.dishes || data.dishes.length === 0) && dishes.length > 0) {
+        sendWS({ type: 'cart_update', cart, dishes });
+      }
+      break;
+      
+    case 'cart_sync':
+      cart = data.cart || {};
+      if (data.dishes && data.dishes.length > 0) dishes = data.dishes;
+      saveData();
+      renderAll();
+      if (data.activity && data.activity.by !== myName) {
+        showActivity(`${data.activity.by} 更新了菜单 📝`);
+      }
+      break;
+      
+    case 'add_dish_sync':
+      if (data.dishes) {
+        // Merge server dishes with local
+        mergeDishes(data.dishes);
+      }
+      if (data.activity && data.activity.by !== myName) {
+        showActivity(`${data.activity.by} 添加了「${data.dishName}」✨`);
+      }
+      break;
+      
+    case 'delete_dish_sync':
+      if (data.dishes) mergeDishes(data.dishes);
+      if (data.activity && data.activity.by !== myName) {
+        showActivity(`${data.activity.by} 删除了「${data.dishName}」🗑️`);
+      }
+      break;
+      
+    case 'edit_dish_sync':
+      if (data.dishes) mergeDishes(data.dishes);
+      if (data.activity && data.activity.by !== myName) {
+        showActivity(`${data.activity.by} 编辑了「${data.dishName}」✏️`);
+      }
+      break;
+      
+    case 'order_sync':
+      cart = data.cart || {};
+      if (data.order) {
+        orderHistory.unshift(data.order);
+        if (orderHistory.length > 50) orderHistory = orderHistory.slice(0, 50);
+      }
+      saveData();
+      renderAll();
+      if (data.activity && data.activity.by !== myName) {
+        showActivity(`${data.activity.by} 下单啦！🎉`);
+        notifyOrder(data.activity.by);
+      }
+      break;
+      
+    case 'order_confirm':
+      cart = data.cart || {};
+      if (data.order) {
+        orderHistory.unshift(data.order);
+        if (orderHistory.length > 50) orderHistory = orderHistory.slice(0, 50);
+      }
+      saveData();
+      renderAll();
+      if (data.love) {
+        document.getElementById('loveQuote').textContent = data.love.quote;
+        document.getElementById('loveAuthor').textContent = data.love.author;
+        document.getElementById('loveModal').style.display = 'flex';
+      }
+      break;
+      
+    case 'typing_indicator':
+      if (data.by !== myName) {
+        showTypingIndicator(data.by, data.category);
+      }
+      break;
+      
+    case 'online_update':
+      updateOnlineUsers(data.online || []);
+      break;
+      
+    case 'full_sync':
+      if (data.cart) { cart = data.cart; }
+      if (data.dishes && data.dishes.length > 0) dishes = data.dishes;
+      saveData();
+      renderAll();
+      break;
+  }
+}
+
+function mergeDishes(serverDishes) {
+  if (!serverDishes || serverDishes.length === 0) return;
+  // Simple merge: use server dishes as base, keep local only if not in server
+  const serverIds = new Set(serverDishes.map(d => d.id));
+  const merged = [...serverDishes];
+  dishes.forEach(d => {
+    if (!serverIds.has(d.id)) merged.push(d);
+  });
+  dishes = merged;
+  saveData();
+  renderAll();
+}
+
+function sendWS(data) {
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify(data));
+  }
+}
+
+function setOnlineStatus(connected) {
+  const dot = document.getElementById('onlineDot');
+  dot.classList.remove('connected', 'disconnected');
+  if (connected) {
+    dot.classList.add('connected');
+    dot.title = '已连接共享 · 实时同步中';
+  } else {
+    dot.classList.add('disconnected');
+    dot.title = '未连接 · 离线模式';
+  }
+}
+
+function updateOnlineUsers(onlineList) {
+  const otherUser = onlineList.find(u => u.name !== myName);
+  if (otherUser) {
+    setOnlineStatus(true);
+  }
+}
+
+function showActivity(msg) {
+  const existing = document.querySelector('.activity-toast');
+  if (existing) existing.remove();
+  
+  const toast = document.createElement('div');
+  toast.className = 'activity-toast';
+  toast.innerHTML = `📡 ${msg}`;
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 2500);
+}
+
+// ==================== BROWSER NOTIFICATIONS ====================
+let notifyEnabled = false;
+
+function requestNotification() {
+  if (!('Notification' in window)) return;
+  if (Notification.permission === 'granted') {
+    notifyEnabled = true;
+    return;
+  }
+  if (Notification.permission === 'denied') return;
+  
+  Notification.requestPermission().then(perm => {
+    notifyEnabled = perm === 'granted';
+    if (notifyEnabled) {
+      showToast('🔔 通知已开启，对方下单时会提醒你');
+      document.getElementById('btnNotify').style.display = 'none';
+    }
+  });
+}
+
+function notifyOrder(by) {
+  if (!notifyEnabled || !('Notification' in window)) return;
+  if (document.visibilityState === 'visible') return; // Only notify when in background
+  
+  new Notification('🍽️ 点餐提醒', {
+    body: `${by} 刚刚下单啦！快去看看点了什么～`,
+    icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="80">🥰</text></svg>',
+    tag: 'order-notify',
+    requireInteraction: true,
+    vibrate: [200, 100, 200],
+  });
+}
+
+// Request notification on first user interaction
+document.addEventListener('click', function askNotify() {
+  requestNotification();
+}, { once: true });
+
+function showTypingIndicator(name, category) {
+  // Remove existing
+  const existing = document.querySelector('.typing-indicator');
+  if (existing) existing.remove();
+  
+  const catInfo = getCatInfo(category);
+  const catName = catInfo ? catInfo.name : '';
+  
+  const indicator = document.createElement('div');
+  indicator.className = 'typing-indicator';
+  indicator.innerHTML = `👀 ${name} 正在浏览${catName}分类 <span class="typing-dots"><span></span><span></span><span></span></span>`;
+  document.body.appendChild(indicator);
+  
+  // Auto-hide after 3s
+  clearTimeout(typingTimer);
+  typingTimer = setTimeout(() => {
+    const el = document.querySelector('.typing-indicator');
+    if (el) el.remove();
+  }, 3000);
+}
+
+function sendTyping(category) {
+  sendWS({ type: 'typing', category });
+}
+
+// ==================== STORAGE ====================
+function saveData() {
+  localStorage.setItem('menu_dishes', JSON.stringify(dishes));
+  localStorage.setItem('menu_cart', JSON.stringify(cart));
+  localStorage.setItem('menu_history', JSON.stringify(orderHistory));
+  localStorage.setItem('menu_categories', JSON.stringify(categories));
+}
+
+function loadData() {
+  // Load categories
+  const savedCategories = localStorage.getItem('menu_categories');
+  if (savedCategories) {
+    try { categories = JSON.parse(savedCategories); } catch(e) { categories = []; }
+  }
+  if (!categories || categories.length === 0) {
+    categories = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+  }
+  
+  const savedDishes = localStorage.getItem('menu_dishes');
+  if (savedDishes) {
+    try { dishes = JSON.parse(savedDishes); } catch(e) { dishes = []; }
+  }
+  if (!dishes || dishes.length === 0) {
+    dishes = JSON.parse(JSON.stringify(DEFAULT_DISHES));
+    saveData();
+  }
+  
+  const savedCart = localStorage.getItem('menu_cart');
+  if (savedCart) {
+    try { cart = JSON.parse(savedCart); } catch(e) { cart = {}; }
+  }
+
+  const savedHistory = localStorage.getItem('menu_history');
+  if (savedHistory) {
+    try { orderHistory = JSON.parse(savedHistory); } catch(e) { orderHistory = []; }
+  }
+}
+
+// ==================== RENDER ====================
+function renderCategoryTabs() {
+  const catList = document.getElementById('catList');
+  catList.innerHTML = categories.map(cat => {
+    const isCustom = !cat.builtin;
+    return `<div class="cat-item${cat.key === currentCategory ? ' active' : ''}${isCustom ? ' custom' : ''}${editMode && isCustom ? ' editable' : ''}" 
+         onclick="switchCategory('${cat.key}')">
+      <span class="cat-emoji">${cat.emoji}</span>${cat.name}
+      ${editMode && isCustom ? '<button class="cat-delete" onclick="event.stopPropagation(); deleteCategoryConfirm(\'' + cat.key + '\')">×</button>' : ''}
+    </div>`;
+  }).join('') + 
+  `<button class="cat-add" onclick="showAddCategory()" title="添加分类">+</button>`;
+}
+
+function getCatInfo(key) {
+  return categories.find(c => c.key === key) || categories[0];
+}
+
+function renderDishes() {
+  const filtered = dishes.filter(d => d.category === currentCategory);
+  const main = document.getElementById('mainContent');
+  const catInfo = getCatInfo(currentCategory);
+  
+  if (filtered.length === 0) {
+    main.innerHTML = `
+      <div class="empty-state">
+        <span class="empty-emoji">🍽️</span>
+        这个分类还没有菜品哦～<br>点击右下角 <b>+</b> 添加吧！
+      </div>`;
+    return;
+  }
+  
+  const gridIcon = listMode ? '▦' : '▦';
+  const listIcon = listMode ? '▤' : '▤';
+  
+  main.innerHTML = `
+    <div class="section-header">
+      <div class="section-title">
+        ${catInfo.emoji} ${catInfo.name}
+        <span class="section-count">(${filtered.length}道)</span>
+      </div>
+      <div class="layout-toggle">
+        <button class="layout-btn${!listMode ? ' active' : ''}" onclick="setLayout(false)" title="双列">▦</button>
+        <button class="layout-btn${listMode ? ' active' : ''}" onclick="setLayout(true)" title="单列">☰</button>
+      </div>
+    </div>
+    <div class="${listMode ? 'dish-list' : 'dish-grid'}">
+      ${filtered.map(d => {
+        const inCart = cart[d.id] || 0;
+        return `
+        <div class="dish-card${editMode ? ' edit-mode' : ''}${inCart > 0 ? ' selected' : ''}" 
+             id="card-${d.id}">
+          <div class="dish-img" onclick="${editMode ? '' : `toggleDish('${d.id}', event)`}">
+            ${d.image ? `<img src="${d.image}" alt="${d.name}" loading="lazy">` : ''}
+            <span class="placeholder-emoji">${d.emoji || '🍽️'}</span>
+            ${editMode ? `<button class="dish-delete" onclick="event.stopPropagation(); deleteDish('${d.id}')">×</button>` : ''}
+          </div>
+          <div class="dish-info">
+            <div class="dish-name">${d.name}</div>
+            <div class="dish-tags">
+              <span class="dish-cat-tag">${catInfo.name}</span>
+              ${editMode ? `<button style="margin-left:auto;font-size:11px;color:var(--green);border:none;background:none;cursor:pointer;flex-shrink:0;" onclick="event.stopPropagation(); editDish('${d.id}')">编辑</button>` : 
+              `<button class="dish-add-btn${inCart > 0 ? ' in-cart' : ''}" onclick="event.stopPropagation(); toggleDish('${d.id}', event)">
+                ${inCart > 0 ? '✓' : '+'}
+              </button>`}
+            </div>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`;
+}
+
+function renderCart() {
+  // Filter out entries with invalid dish IDs (from stale server data)
+  const validIds = new Set(dishes.map(d => d.id));
+  const cartEntries = Object.entries(cart).filter(([id, qty]) => qty > 0 && validIds.has(id));
+  const totalItems = cartEntries.reduce((sum, [_, qty]) => sum + qty, 0);
+  const totalDishes = cartEntries.length;
+  
+  // Update badges
+  const badgeText = totalItems > 0 ? totalItems : '';
+  document.getElementById('cartBadge').textContent = badgeText;
+  document.getElementById('cartBadge2').textContent = badgeText;
+  
+  // Update bottom bar
+  const cartTotal = document.getElementById('cartTotal');
+  const cartPreview = document.getElementById('cartPreview');
+  const btnOrder = document.getElementById('btnOrder');
+  
+  if (totalItems === 0) {
+    cartTotal.textContent = '购物车空空如也~';
+    cartPreview.innerHTML = '<span class="cart-empty">挑选你想吃的菜吧 💚</span>';
+    btnOrder.disabled = true;
+  } else {
+    cartTotal.textContent = `共 ${totalItems} 份 · ${totalDishes} 道菜`;
+    const previewNames = cartEntries.slice(0, 3).map(([id]) => {
+      const d = dishes.find(d => d.id === id);
+      return d ? d.name : '';
+    }).filter(Boolean).join('、');
+    cartPreview.textContent = previewNames + (cartEntries.length > 3 ? '…' : '');
+    btnOrder.disabled = totalDishes === 0;
+  }
+}
+
+function renderCartModal() {
+  const cartList = document.getElementById('cartList');
+  const cartModalTotal = document.getElementById('cartModalTotal');
+  const cartOrderBtn = document.getElementById('cartOrderBtn');
+  const cartClearBtn = document.getElementById('cartClearBtn');
+  
+  const validIds = new Set(dishes.map(d => d.id));
+  const cartEntries = Object.entries(cart).filter(([id, qty]) => qty > 0 && validIds.has(id));
+  
+  if (cartEntries.length === 0) {
+    cartList.innerHTML = '<div class="empty-state" style="padding:30px"><span class="empty-emoji">🛒</span>购物车是空的</div>';
+    cartModalTotal.textContent = '';
+    cartOrderBtn.disabled = true;
+    cartClearBtn.hidden = true;
+    return;
+  }
+  
+  const totalItems = cartEntries.reduce((sum, [_, qty]) => sum + qty, 0);
+  
+  cartList.innerHTML = cartEntries.map(([id, qty]) => {
+    const d = dishes.find(d => d.id === id);
+    if (!d) return '';
+    const catInfo = getCatInfo(d.category);
+    return `
+    <div class="cart-item">
+      <div class="cart-item-img">
+        ${d.image ? `<img src="${d.image}" alt="${d.name}">` : `<span>${d.emoji || '🍽️'}</span>`}
+      </div>
+      <div class="cart-item-info">
+        <div class="cart-item-name">${d.name}</div>
+        <div class="cart-item-cat">${catInfo.emoji} ${catInfo.name}</div>
+      </div>
+      <div class="cart-item-qty">
+        <button class="qty-btn" onclick="changeQty('${id}', -1)">−</button>
+        <span class="qty-num">${qty}</span>
+        <button class="qty-btn" onclick="changeQty('${id}', 1)">+</button>
+      </div>
+    </div>`;
+  }).join('');
+  
+  cartModalTotal.textContent = `合计：${totalItems} 份菜品`;
+  cartOrderBtn.disabled = false;
+  cartClearBtn.hidden = false;
+}
+
+function renderAll() {
+  renderCategoryTabs();
+  renderDishes();
+  renderCart();
+}
+
+// ==================== ACTIONS ====================
+function switchCategory(key) {
+  currentCategory = key;
+  document.getElementById('mainContent').scrollIntoView({ behavior: 'smooth' });
+  renderAll();
+  sendTyping(key);
+}
+
+function setLayout(isList) {
+  listMode = isList;
+  renderAll();
+}
+
+function toggleDish(dishId, event) {
+  if (editMode) return;
+  
+  const dish = dishes.find(d => d.id === dishId);
+  if (!dish) return;
+  
+  if (!cart[dishId]) cart[dishId] = 0;
+  cart[dishId]++;
+  
+  saveData();
+  renderAll();
+  sendWS({ type: 'cart_update', cart, dishes });
+  showToast(`已添加「${dish.name}」到菜单 ✨`);
+}
+
+function changeQty(dishId, delta) {
+  if (!cart[dishId]) cart[dishId] = 0;
+  cart[dishId] += delta;
+  if (cart[dishId] <= 0) delete cart[dishId];
+  
+  saveData();
+  renderAll();
+  renderCartModal();
+  sendWS({ type: 'cart_update', cart, dishes });
+}
+
+function clearCart() {
+  if (!confirm('确定清空购物车吗？')) return;
+  cart = {};
+  saveData();
+  renderAll();
+  renderCartModal();
+  sendWS({ type: 'cart_update', cart, dishes });
+  showToast('购物车已清空 🗑️');
+}
+
+function placeOrder() {
+  const cartEntries = Object.entries(cart).filter(([_, qty]) => qty > 0);
+  if (cartEntries.length === 0) return;
+  
+  // Save to history
+  const orderItems = cartEntries.map(([id, qty]) => {
+    const d = dishes.find(d => d.id === id);
+    return { name: d ? d.name : '未知菜品', category: d ? d.category : '', qty };
+  });
+  const order = {
+    id: 'h' + Date.now(),
+    time: new Date().toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
+    items: orderItems,
+  };
+  
+  // Send order to server (server will broadcast to partner)
+  const random = LOVE_QUOTES[Math.floor(Math.random() * LOVE_QUOTES.length)];
+  sendWS({ type: 'order', order, love: random });
+  
+  // Clear cart locally
+  cart = {};
+  saveData();
+  renderAll();
+}
+
+function showLoveQuote() {
+  const random = LOVE_QUOTES[Math.floor(Math.random() * LOVE_QUOTES.length)];
+  document.getElementById('loveQuote').textContent = random.quote;
+  document.getElementById('loveAuthor').textContent = random.author;
+  document.getElementById('loveModal').style.display = 'flex';
+}
+
+function closeLoveModal() {
+  document.getElementById('loveModal').style.display = 'none';
+}
+
+// ==================== EDIT MODE ====================
+function toggleEditMode() {
+  editMode = !editMode;
+  const fab = document.getElementById('fabBtn');
+  const btnEdit = document.getElementById('btnEdit');
+  
+  if (editMode) {
+    fab.classList.add('edit-active');
+    fab.textContent = '✓';
+    btnEdit.style.background = 'rgba(255,255,255,0.35)';
+    cancelAddCategory();
+    showToast('管理模式已开启，可删除/编辑菜品和自定义分类');
+  } else {
+    fab.classList.remove('edit-active');
+    fab.textContent = '+';
+    btnEdit.style.background = 'rgba(255,255,255,0.2)';
+    showToast('已退出管理模式');
+  }
+  renderAll();
+}
+
+function deleteDish(dishId) {
+  const dish = dishes.find(d => d.id === dishId);
+  if (!dish) return;
+  if (!confirm(`确定要删除「${dish.name}」吗？此操作不可恢复。`)) return;
+  
+  dishes = dishes.filter(d => d.id !== dishId);
+  delete cart[dishId];
+  saveData();
+  renderAll();
+  sendWS({ type: 'delete_dish', dishName: dish.name, dishes });
+  showToast(`已删除「${dish.name}」`);
+}
+
+// ==================== CATEGORY MANAGEMENT ====================
+function showAddCategory() {
+  document.getElementById('catAddForm').style.display = 'flex';
+  document.getElementById('catName').value = '';
+  document.getElementById('catEmoji').value = '';
+  document.getElementById('catName').focus();
+}
+
+function cancelAddCategory() {
+  document.getElementById('catAddForm').style.display = 'none';
+}
+
+function saveCategory() {
+  const name = document.getElementById('catName').value.trim();
+  let emoji = document.getElementById('catEmoji').value.trim();
+  
+  if (!name) { showToast('请输入分类名称'); return; }
+  if (!emoji) emoji = '🍽️';
+  
+  const key = 'cat_' + Date.now();
+  categories.push({ key, name, emoji, builtin: false });
+  
+  document.getElementById('catAddForm').style.display = 'none';
+  saveData();
+  renderAll();
+  showToast(`已添加分类「${emoji} ${name}」`);
+}
+
+function deleteCategoryConfirm(catKey) {
+  const cat = categories.find(c => c.key === catKey);
+  if (!cat) return;
+  const dishCount = dishes.filter(d => d.category === catKey).length;
+  const msg = dishCount > 0 
+    ? `确定删除「${cat.emoji} ${cat.name}」吗？该分类下有 ${dishCount} 道菜品也将被删除。`
+    : `确定删除「${cat.emoji} ${cat.name}」吗？`;
+  if (!confirm(msg)) return;
+  
+  // Delete category and its dishes
+  categories = categories.filter(c => c.key !== catKey);
+  dishes = dishes.filter(d => d.category !== catKey);
+  // Remove related cart items
+  Object.keys(cart).forEach(id => {
+    const d = dishes.find(d => d.id === id);
+    if (!d) delete cart[id];
+  });
+  
+  // Switch to first category if current was deleted
+  if (currentCategory === catKey) {
+    currentCategory = categories[0]?.key || 'breakfast';
+  }
+  
+  saveData();
+  renderAll();
+  showToast(`已删除分类「${cat.name}」`);
+}
+
+function editDish(dishId) {
+  const dish = dishes.find(d => d.id === dishId);
+  if (!dish) return;
+  editingDishId = dishId;
+  tempImageData = dish.image || null;
+  
+  document.getElementById('addModalTitle').textContent = '编辑菜品';
+  document.getElementById('dishName').value = dish.name;
+  document.getElementById('dishCategory').value = dish.category;
+  document.getElementById('btnSubmit').textContent = '更新菜品';
+  
+  renderCategoryOptions();
+  updateImagePreview();
+  openModal('addModal');
+}
+
+function openAddModal() {
+  if (editMode) {
+    toggleEditMode();
+    return;
+  }
+  editingDishId = null;
+  tempImageData = null;
+  
+  document.getElementById('addModalTitle').textContent = '添加菜品';
+  document.getElementById('dishName').value = '';
+  document.getElementById('btnSubmit').textContent = '保存菜品';
+  
+  renderCategoryOptions();
+  updateImagePreview();
+  openModal('addModal');
+}
+
+function renderCategoryOptions() {
+  const select = document.getElementById('dishCategory');
+  select.innerHTML = categories.map(cat => 
+    `<option value="${cat.key}">${cat.emoji} ${cat.name}</option>`
+  ).join('');
+  if (!editingDishId) {
+    select.value = currentCategory;
+  }
+}
+
+function handleImageUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  
+  if (file.size > 5 * 1024 * 1024) {
+    showToast('图片大小不能超过5MB');
+    return;
+  }
+  
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    // Compress image
+    const img = new Image();
+    img.onload = function() {
+      const canvas = document.createElement('canvas');
+      const maxW = 600;
+      const maxH = 450;
+      let w = img.width;
+      let h = img.height;
+      if (w > maxW) { h = h * maxW / w; w = maxW; }
+      if (h > maxH) { w = w * maxH / h; h = maxH; }
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+      tempImageData = canvas.toDataURL('image/jpeg', 0.7);
+      updateImagePreview();
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function updateImagePreview() {
+  const area = document.getElementById('imgUpload');
+  const text = document.getElementById('imgUploadText');
+  
+  // Remove existing preview image
+  const existingImg = area.querySelector('img.preview-img');
+  if (existingImg) existingImg.remove();
+  
+  if (tempImageData) {
+    const img = document.createElement('img');
+    img.src = tempImageData;
+    img.className = 'preview-img';
+    img.style.cssText = 'position:absolute;width:100%;height:100%;object-fit:cover;top:0;left:0;border-radius:10px;';
+    area.appendChild(img);
+    area.classList.add('has-image');
+    text.style.opacity = '0';
+  } else {
+    area.classList.remove('has-image');
+    text.style.opacity = '1';
+  }
+}
+
+function saveDish() {
+  const name = document.getElementById('dishName').value.trim();
+  const category = document.getElementById('dishCategory').value;
+  
+  if (!name) { showToast('请输入菜品名称'); return; }
+  
+  const catInfo = getCatInfo(category);
+  
+  if (editingDishId) {
+    // Edit existing
+    const idx = dishes.findIndex(d => d.id === editingDishId);
+    if (idx >= 0) {
+      dishes[idx].name = name;
+      dishes[idx].category = category;
+      dishes[idx].image = tempImageData || '';
+      if (tempImageData) dishes[idx].emoji = '';
+    }
+    showToast(`菜品「${name}」已更新`);
+    sendWS({ type: 'edit_dish', dishName: name, dishes });
+  } else {
+    // Add new
+    const newDish = {
+      id: 'd' + Date.now(),
+      name: name,
+      category: category,
+      emoji: tempImageData ? '' : (catInfo.emoji || '🍽️'),
+      image: tempImageData || '',
+    };
+    dishes.push(newDish);
+    showToast(`已添加「${name}」到${catInfo.name}`);
+    sendWS({ type: 'add_dish', dishName: name, dishes });
+  }
+  
+  editingDishId = null;
+  tempImageData = null;
+  saveData();
+  closeAddModal();
+  renderAll();
+}
+
+// ==================== MODALS ====================
+function openModal(id) {
+  document.getElementById(id).style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal(id) {
+  document.getElementById(id).style.display = 'none';
+  document.body.style.overflow = '';
+}
+
+function closeAddModal(event) {
+  if (event && event.target !== document.getElementById('addModal')) return;
+  editingDishId = null;
+  tempImageData = null;
+  closeModal('addModal');
+}
+
+function openCartModal() {
+  renderCartModal();
+  openModal('cartModal');
+}
+
+function closeCartModal(event) {
+  if (event && event.target !== document.getElementById('cartModal')) return;
+  closeModal('cartModal');
+}
+
+// ==================== HISTORY ====================
+function openHistoryModal() {
+  renderHistory();
+  openModal('historyModal');
+}
+
+function closeHistoryModal(event) {
+  if (event && event.target !== document.getElementById('historyModal')) return;
+  closeModal('historyModal');
+}
+
+function renderHistory() {
+  const list = document.getElementById('historyList');
+  const btnClear = document.getElementById('btnClearHistory');
+  
+  if (orderHistory.length === 0) {
+    list.innerHTML = '<div class="history-empty"><span class="h-empty-emoji">📭</span>还没有点单记录哦～</div>';
+    btnClear.style.display = 'none';
+    return;
+  }
+  
+  btnClear.style.display = 'block';
+  
+  list.innerHTML = orderHistory.map(order => {
+    const dishesHtml = order.items.map(item => {
+      const catInfo = getCatInfo(item.category);
+      const emoji = catInfo ? catInfo.emoji : '🍽️';
+      return `<span class="history-dish-tag">${emoji} ${item.name}<span class="h-qty">×${item.qty}</span></span>`;
+    }).join('');
+    const total = order.items.reduce((s, i) => s + i.qty, 0);
+    return `
+    <div class="history-item">
+      <div class="history-header">
+        <span class="history-time">🕐 ${order.time}</span>
+        <span class="history-tag">${total} 份 · ${order.items.length} 道</span>
+      </div>
+      <div class="history-dishes">${dishesHtml}</div>
+    </div>`;
+  }).join('');
+}
+
+function clearHistory() {
+  if (!confirm('确定要清空所有点单记录吗？')) return;
+  orderHistory = [];
+  saveData();
+  renderHistory();
+  showToast('历史记录已清空');
+}
+
+// ==================== TOAST ====================
+function showToast(msg) {
+  const existing = document.querySelector('.toast');
+  if (existing) existing.remove();
+  
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.textContent = msg;
+  document.body.appendChild(toast);
+  
+  setTimeout(() => toast.remove(), 2000);
+}
+
+// ==================== INIT ====================
+function init() {
+  loadData();
+  renderCategoryOptions();
+  renderAll();
+  connectWS();
+  // Hide bell if already granted
+  if ('Notification' in window && Notification.permission === 'granted') {
+    notifyEnabled = true;
+    document.getElementById('btnNotify').style.display = 'none';
+  }
+}
+
+document.addEventListener('DOMContentLoaded', init);
+
+// Close modals with Escape key
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    closeModal('addModal');
+    closeModal('cartModal');
+    closeModal('historyModal');
+    closeLoveModal();
+  }
+});
+
+// Handle image upload area click to allow re-upload
+document.getElementById('imgUpload').addEventListener('click', function(e) {
+  if (tempImageData && e.target.tagName === 'IMG') {
+    document.getElementById('imgInput').click();
+  }
+});
+</script>
+</body>
+</html>
